@@ -51,6 +51,7 @@ type TScanArguments = {
 
 type TScanCliOptions = {
   pollInterval: number;
+  json: boolean;
 };
 
 type TScanUserCliOptions = {
@@ -63,6 +64,7 @@ type TScanUserCliOptions = {
   failOnIacScan?: boolean;
   minimumSeverityLevel?: string;
   pollInterval?: number;
+  json?: boolean;
 };
 
 async function cli(
@@ -84,10 +86,13 @@ async function cli(
 
   let loader: Ora | null;
   let pollCount: number = 1;
+  const jsonOutput = cliOptions.json;
 
   // Setup different scan() event handlers
   const onStart = () => {
-    loader = startSpinner('Starting Aikido Security scan');
+    if (!jsonOutput) {
+      loader = startSpinner('Starting Aikido Security scan');
+    }
   };
 
   const onStartComplete = (startResult: TStartScanResult) => {
@@ -105,10 +110,25 @@ async function cli(
   };
 
   const onScanStart = () => {
-    loader = startSpinner('Waiting for scan to complete');
+    if (!jsonOutput) {
+      loader = startSpinner('Waiting for scan to complete');
+    }
   };
 
   const onScanComplete = (pollResult: any) => {
+    if (jsonOutput) {
+      console.log(
+        JSON.stringify({
+          gate_passed: pollResult.gate_passed ?? false,
+          issue_breakdown: pollResult.issue_breakdown ?? null,
+        })
+      );
+      if (pollResult.gate_passed !== true) {
+        process.exit(10);
+      }
+      return;
+    }
+
     if (pollResult.gate_passed === true) {
       loader?.succeed('Scan completed, no new issues found');
       if (pollResult.diff_url) {
@@ -246,7 +266,7 @@ const parseCliOptions = (userCliOptions: TScanUserCliOptions) => {
   // Version provided to the API corresponds with the version in package.json
   // of the cli client
   const apiOptions: TScanApiOptions = { version: '1.0.16' };
-  const cliOptions: TScanCliOptions = { pollInterval: 5 };
+  const cliOptions: TScanCliOptions = { pollInterval: 5, json: false };
 
   if (userCliOptions.pullRequestTitle) {
     apiOptions.pull_request_metadata = {
@@ -285,6 +305,9 @@ const parseCliOptions = (userCliOptions: TScanUserCliOptions) => {
     outputError('Please provide a valid poll interval');
   } else if (userCliOptions.pollInterval) {
     cliOptions.pollInterval = userCliOptions.pollInterval;
+  }
+  if (userCliOptions.json) {
+    cliOptions.json = true;
   }
 
   return { apiOptions, cliOptions };
@@ -375,6 +398,7 @@ export const cliSetup = (program: Command) =>
         .preset(5)
         .argParser(parseFloat)
     )
+    .option('--json', 'Print gate_passed and issue_breakdown as JSON')
     .description('Run a scan of an Aikido repo.')
     .action(cli);
 

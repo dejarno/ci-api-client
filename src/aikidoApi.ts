@@ -84,6 +84,10 @@ export type TPollIsScanningResult = {
 
 type TPollScanCompletedOptions = {
   gate_passed: boolean;
+  issue_breakdown?: Record<
+    string,
+    { critical: number; high: number; medium: number; low: number }
+  >;
 };
 
 type TPollScanFeatureBranchCompletedOptions = {
