@@ -30,24 +30,14 @@ export type TPollIsScanningResult = {
     secrets_scan_completed: boolean;
     sbom_scan_completed?: boolean;
 };
-export type TSeverityCounts = {
-    critical: number;
-    high: number;
-    medium: number;
-    low: number;
-};
-export type TIssueBreakdown = {
-    sast: TSeverityCounts;
-    sca: TSeverityCounts;
-    iac: TSeverityCounts;
-    secrets: TSeverityCounts;
-    malware: TSeverityCounts;
-    license: TSeverityCounts;
-    code_quality: TSeverityCounts;
-};
 type TPollScanCompletedOptions = {
     gate_passed: boolean;
-    issue_breakdown?: TIssueBreakdown;
+    issue_breakdown?: Record<string, {
+        critical: number;
+        high: number;
+        medium: number;
+        low: number;
+    }>;
 };
 type TPollScanFeatureBranchCompletedOptions = {
     new_issues_found: number;

@@ -17,10 +17,6 @@ import {
   outputLog,
   startSpinner,
 } from '../output.js';
-import {
-  formatScanResultJson,
-  outputIssueBreakdown,
-} from '../scanResultOutput.js';
 
 type TScanArguments = {
   repoId: string | number;
@@ -119,7 +115,12 @@ async function cli(
 
   const onScanComplete = (pollResult: any) => {
     if (jsonOutput) {
-      console.log(JSON.stringify(formatScanResultJson(pollResult)));
+      console.log(
+        JSON.stringify({
+          gate_passed: pollResult.gate_passed ?? false,
+          issue_breakdown: pollResult.issue_breakdown ?? null,
+        })
+      );
       if (pollResult.gate_passed !== true) {
         process.exit(10);
       }
@@ -128,7 +129,6 @@ async function cli(
 
     if (pollResult.gate_passed === true) {
       loader?.succeed('Scan completed, no open issues found');
-      outputIssueBreakdown(pollResult.issue_breakdown);
       if (pollResult.diff_url) {
         outputLog(chalk.gray(`* Diff url: ${pollResult.diff_url}`));
       }
@@ -149,8 +149,6 @@ async function cli(
           )
         );
       }
-
-      outputIssueBreakdown(pollResult.issue_breakdown);
 
       if (pollResult.issue_links) {
         outputLog(
@@ -390,10 +388,7 @@ export const cliSetup = (program: Command) =>
       '--sla-mode',
       'Let Aikido only fail only on open issues that have gone out of SLA.'
     )
-    .option(
-      '--json',
-      'Print the completed scan result as JSON, including issue counts by type and severity'
-    )
+    .option('--json', 'Print gate_passed and issue_breakdown as JSON')
     .description('Run a release scan of an Aikido repo.')
     .action(cli);
 
