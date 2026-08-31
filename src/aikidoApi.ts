@@ -94,6 +94,9 @@ export type TIssueBreakdown = {
   sca: TSeverityCounts;
   iac: TSeverityCounts;
   secrets: TSeverityCounts;
+  malware: TSeverityCounts;
+  license: TSeverityCounts;
+  code_quality: TSeverityCounts;
 };
 
 type TPollScanCompletedOptions = {

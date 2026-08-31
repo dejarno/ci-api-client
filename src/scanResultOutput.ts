@@ -20,6 +20,9 @@ const TYPE_LABELS: Record<keyof TIssueBreakdown, string> = {
   sca: 'SCA',
   iac: 'IaC',
   secrets: 'Secrets',
+  malware: 'Malware',
+  license: 'License',
+  code_quality: 'Code quality',
 };
 
 export const formatScanResultJson = (pollResult: TScanResultForOutput) => ({
@@ -43,7 +46,7 @@ export const outputIssueBreakdown = (breakdown?: TIssueBreakdown) => {
   outputLog(chalk.gray(chalk.bold('Issue breakdown:')));
   outputLog(
     chalk.gray(
-      ['Type'.padEnd(10), 'Critical', 'High', 'Medium', 'Low'].join('  ')
+      ['Type'.padEnd(12), 'Critical', 'High', 'Medium', 'Low'].join('  ')
     )
   );
 
@@ -52,7 +55,7 @@ export const outputIssueBreakdown = (breakdown?: TIssueBreakdown) => {
     outputLog(
       chalk.gray(
         [
-          TYPE_LABELS[type].padEnd(10),
+          TYPE_LABELS[type].padEnd(12),
           String(counts.critical).padStart(8),
           String(counts.high).padStart(4),
           String(counts.medium).padStart(6),

@@ -95,7 +95,7 @@ The CLI will spawn a cloud-based scan and then report scan progress. It will exi
 
 If you want the scan to run quietly (without output), you can add the `--quiet` option to the command.
 
-Use `--json` to print a machine-readable result when the scan finishes. The payload includes `issue_breakdown` with new-issue counts by type (`sast`, `sca`, `iac`, `secrets`) and severity (`critical`, `high`, `medium`, `low`). Exit codes stay the same (`0` passed, `10` failed, `1` error).
+Use `--json` to print a machine-readable result when the scan finishes. The payload includes `issue_breakdown` with new-issue counts by type (`sast`, `sca`, `iac`, `secrets`, `malware`, `license`, `code_quality`) and severity (`critical`, `high`, `medium`, `low`). Exit codes stay the same (`0` passed, `10` failed, `1` error).
 
 Please note that the repository_id which you need to provide to the CLI is the unique ID of the Git provider you are using, not the ID of the repository in Aikido. You can also find this ID in Aikido, by going to the repository's detail page and clicking on the Git provider's icon in the header. Alternatively, you can pass the repository name as it is defined in Aikido.
 
