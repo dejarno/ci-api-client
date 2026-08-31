@@ -17,6 +17,10 @@ import {
   outputLog,
   startSpinner,
 } from '../output.js';
+import {
+  formatScanResultJson,
+  outputIssueBreakdown,
+} from '../scanResultOutput.js';
 
 type TScanArguments = {
   repoId: string | number;
@@ -49,6 +53,7 @@ type TScanArguments = {
 
 type TScanCliOptions = {
   pollInterval: number;
+  json: boolean;
 };
 
 type TScanUserCliOptions = {
@@ -63,6 +68,7 @@ type TScanUserCliOptions = {
   pollInterval?: number;
   baseBranch?: string;
   slaMode?: boolean;
+  json?: boolean;
 };
 
 async function cli(
@@ -82,10 +88,13 @@ async function cli(
 
   let loader: Ora | null;
   let pollCount: number = 1;
+  const jsonOutput = cliOptions.json;
 
   // Setup different scan() event handlers
   const onStart = () => {
-    loader = startSpinner('Starting Aikido Security release scan');
+    if (!jsonOutput) {
+      loader = startSpinner('Starting Aikido Security release scan');
+    }
   };
 
   const onStartComplete = (startResult: TStartScanResult) => {
@@ -103,12 +112,23 @@ async function cli(
   };
 
   const onScanStart = () => {
-    loader = startSpinner('Waiting for scan to complete');
+    if (!jsonOutput) {
+      loader = startSpinner('Waiting for scan to complete');
+    }
   };
 
   const onScanComplete = (pollResult: any) => {
+    if (jsonOutput) {
+      console.log(JSON.stringify(formatScanResultJson(pollResult)));
+      if (pollResult.gate_passed !== true) {
+        process.exit(10);
+      }
+      return;
+    }
+
     if (pollResult.gate_passed === true) {
       loader?.succeed('Scan completed, no open issues found');
+      outputIssueBreakdown(pollResult.issue_breakdown);
       if (pollResult.diff_url) {
         outputLog(chalk.gray(`* Diff url: ${pollResult.diff_url}`));
       }
@@ -118,7 +138,9 @@ async function cli(
       if (apiOptions.sla_mode) {
         outputLog(
           chalk.gray(
-            chalk.bold('Issues outside of SLA found: ') + pollResult.issues_outside_sla)
+            chalk.bold('Issues outside of SLA found: ') +
+              pollResult.issues_outside_sla
+          )
         );
       } else if (pollResult.new_issues_found) {
         outputLog(
@@ -127,6 +149,8 @@ async function cli(
           )
         );
       }
+
+      outputIssueBreakdown(pollResult.issue_breakdown);
 
       if (pollResult.issue_links) {
         outputLog(
@@ -246,7 +270,7 @@ const parseCliOptions = (userCliOptions: TScanUserCliOptions) => {
   // Version provided to the API corresponds with the version in package.json
   // of the cli client
   const apiOptions: TScanApiOptions = { version: '1.0.16' };
-  const cliOptions: TScanCliOptions = { pollInterval: 10 };
+  const cliOptions: TScanCliOptions = { pollInterval: 10, json: false };
 
   if (userCliOptions.pullRequestTitle) {
     apiOptions.pull_request_metadata = {
@@ -291,6 +315,9 @@ const parseCliOptions = (userCliOptions: TScanUserCliOptions) => {
     outputError('Please provide a valid poll interval');
   } else if (userCliOptions.pollInterval) {
     cliOptions.pollInterval = userCliOptions.pollInterval;
+  }
+  if (userCliOptions.json) {
+    cliOptions.json = true;
   }
 
   return { apiOptions, cliOptions };
@@ -362,6 +389,10 @@ export const cliSetup = (program: Command) =>
     .option(
       '--sla-mode',
       'Let Aikido only fail only on open issues that have gone out of SLA.'
+    )
+    .option(
+      '--json',
+      'Print the completed scan result as JSON, including issue counts by type and severity'
     )
     .description('Run a release scan of an Aikido repo.')
     .action(cli);
